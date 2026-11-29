@@ -55,17 +55,12 @@ export async function apiRequest<T>(
   });
 
   const contentType = res.headers.get('content-type') || '';
-  const data = contentType.includes('application/json')
-    ? await res.json().catch(() => ({}))
-    : {};
-  if (!res.ok) {
-    if (res.status === 404 && !contentType.includes('application/json')) {
-      throw new Error(
-        'Backend API (/api) is unavailable on static hosting. Run the Node server (`npm run build && npm start`) or use the hosted app URL.'
-      );
-    }
-    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+  if (!res.ok || !contentType.includes('application/json')) {
+    // Static hosting fallback (e.g. GitHub Pages without Express backend)
+    return handleLocalMobileRequest<T>(url, options);
   }
+
+  const data = await res.json().catch(() => ({}));
   return data as T;
 }
 
